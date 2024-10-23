@@ -14,14 +14,14 @@
  */
 
 // eslint-disable-next-line max-len
-/** @typedef {import("../src/display/display_utils").PageViewport} PageViewport */
+/** @typedef {import("../src/display/display_utils.js").PageViewport} PageViewport */
 // eslint-disable-next-line max-len
-/** @typedef {import("../src/display/optional_content_config").OptionalContentConfig} OptionalContentConfig */
-/** @typedef {import("./event_utils").EventBus} EventBus */
-/** @typedef {import("./interfaces").IL10n} IL10n */
-/** @typedef {import("./interfaces").IRenderableView} IRenderableView */
+/** @typedef {import("../src/display/optional_content_config.js").OptionalContentConfig} OptionalContentConfig */
+/** @typedef {import("./event_utils.js").EventBus} EventBus */
+/** @typedef {import("./interfaces.js").IL10n} IL10n */
+/** @typedef {import("./interfaces.js").IRenderableView} IRenderableView */
 // eslint-disable-next-line max-len
-/** @typedef {import("./pdf_rendering_queue").PDFRenderingQueue} PDFRenderingQueue */
+/** @typedef {import("./pdf_rendering_queue.js").PDFRenderingQueue} PDFRenderingQueue */
 
 import {
   AbortException,
@@ -44,6 +44,7 @@ import { AnnotationEditorLayerBuilder } from "./annotation_editor_layer_builder.
 import { AnnotationLayerBuilder } from "./annotation_layer_builder.js";
 import { AppOptions } from "./app_options.js";
 import { DrawLayerBuilder } from "./draw_layer_builder.js";
+import { LayoutAnalyzeLayerBuilder } from "./layout_analyzer_layer_builder.js";
 import { GenericL10n } from "web-null_l10n";
 import { SimpleLinkService } from "./pdf_link_service.js";
 import { StructTreeLayerBuilder } from "./struct_tree_layer_builder.js";
@@ -108,6 +109,7 @@ const LAYERS_ORDER = new Map([
   ["annotationLayer", 2],
   ["annotationEditorLayer", 3],
   ["xfaLayer", 3],
+  ["layoutAnalyzeLayer", 4],
 ]);
 
 /**
@@ -146,7 +148,10 @@ class PDFPageView {
 
   #viewportMap = new WeakMap();
 
-  #layers = [null, null, null, null];
+  #layers = [null, null, null, null, null];
+
+  pageLayout = null;
+  typeWithColors = null;
 
   /**
    * @param {PDFPageViewOptions} options
@@ -199,6 +204,10 @@ class PDFPageView {
     this.xfaLayer = null;
     this.structTreeLayer = null;
     this.drawLayer = null;
+
+
+    this.pageLayout = options.pageLayout;
+    this.typeWithColors = options.typeWithColors;
 
     const div = document.createElement("div");
     div.className = "page";
@@ -911,6 +920,17 @@ class PDFPageView {
     }
   }
 
+  showLayout() {
+    if (this.layoutAnalyzeLayer) {
+       this.layoutAnalyzeLayer.show();
+    }
+  }
+  hideLayout() {
+    if (this.layoutAnalyzeLayer) {
+        this.layoutAnalyzeLayer.hide();
+    }
+  }
+
   async draw() {
     if (this.renderingState !== RenderingStates.INITIAL) {
       console.error("Must be in new state before drawing");
@@ -1134,6 +1154,79 @@ class PDFPageView {
           },
         });
         this.#renderAnnotationEditorLayer();
+
+
+
+        this.layoutAnalyzeLayer ||= new LayoutAnalyzeLayerBuilder({
+            pdfPage: this.pdfPage,
+            onAppend: layoutAnalyzeLayerDiv => {
+                this.#addLayer(layoutAnalyzeLayerDiv, "layoutAnalyzeLayer");
+              },
+            pageIndex: this.id,
+            pageLayout: this.pageLayout,
+            canvasWidth: canvasWidth,
+            canvasHeight: canvasHeight,
+            typeWithColors: this.typeWithColors
+          });
+        //   this.layoutAnalyzeLayer.setParent(canvasWrapper);
+          await this.layoutAnalyzeLayer.render(this.viewport, "display");
+    
+    
+        //   const {
+        //     width,
+        //     height
+        //   } = viewport;
+        //   const canvas1 = document.createElement("canvas");
+        //   canvas1.setAttribute("role", "presentation");
+        //   canvasWrapper.append(canvas1);
+    
+        //   canvas1.width = floorToDivide(width * outputScale.sx, sfx[0]);
+        //   canvas1.height = floorToDivide(height * outputScale.sy, sfy[0]);
+          
+        //   const {
+        //     style1
+        //   } = canvas1;
+        //   style1.width = floorToDivide(width, sfx[1]) + "px";
+        //   style1.height = floorToDivide(height, sfy[1]) + "px";
+    
+        //   const ctx1 = canvas1.getContext("2d", {
+        //     alpha: false,
+        //     willReadFrequently: !this.#enableHWA
+        //   });
+       
+    
+        // //   console.log("pageLayout: " + JSON.stringify(this.pageLayout));
+        //   for (var i = 0; i < this.pageLayout.length; i++) {
+        //     const layout = this.pageLayout[i];
+        //     console.log("layout: " + JSON.stringify(this.pageLayout[i]));
+    
+    
+        //     const page_width = layout.page_width;
+        //     const page_height = layout.page_height;
+        //     const viewportWidth = this.viewport.width;
+        //     const viewportHeight = this.viewport.height;
+        //     const xScale = canvasWidth/page_width;
+        //     const yScale = canvasHeight/page_height;
+        //     // * PixelsPerInch.PDF_TO_CSS_UNITS
+        //     // const xScale = 2.68;
+        //     // const yScale = 2.68;
+    
+        //     console.log("viewportWidth: " + viewportWidth);
+        //     console.log("viewportHeight: " + viewportHeight);
+        //     console.log("xScale: " + xScale);
+        //     console.log("yScale: " + yScale);
+    
+        //     const x = layout.left * xScale;
+        //     const y = layout.top * yScale;
+        //     const width = layout.width * xScale;
+        //     const height = layout.height  * yScale;
+        //     const edgecolor= this.typeWithColors[layout.type];
+        //     this.drawRectangle(ctx1, x, y, width, height, edgecolor);
+        //   }
+
+        
+
+
       },
       error => {
         // When zooming with a `drawingDelay` set, avoid temporarily showing

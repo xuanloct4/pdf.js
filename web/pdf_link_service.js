@@ -13,8 +13,8 @@
  * limitations under the License.
  */
 
-/** @typedef {import("./event_utils").EventBus} EventBus */
-/** @typedef {import("./interfaces").IPDFLinkService} IPDFLinkService */
+/** @typedef {import("./event_utils.js").EventBus} EventBus */
+/** @typedef {import("./interfaces.js").IPDFLinkService} IPDFLinkService */
 
 import { parseQueryString } from "./ui_utils.js";
 

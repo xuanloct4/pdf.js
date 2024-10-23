@@ -28,7 +28,8 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 const CMAP_URL = "../../node_modules/pdfjs-dist/cmaps/";
 const CMAP_PACKED = true;
 
-const DEFAULT_URL = "../../web/compressed.tracemonkey-pldi-09.pdf";
+//const DEFAULT_URL = "../../web/compressed.tracemonkey-pldi-09.pdf";
+const DEFAULT_URL = "http://localhost:8000/web/compressed.tracemonkey-pldi-09.pdf";
 // To test the AcroForm and/or scripting functionality, try e.g. this file:
 // "../../test/pdfs/160F-2019.pdf"
 

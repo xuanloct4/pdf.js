@@ -13,7 +13,7 @@
  * limitations under the License.
  */
 
-/** @typedef {import("./event_utils").EventBus} EventBus */
+/** @typedef {import("./event_utils.js").EventBus} EventBus */
 
 import { apiPageLayoutToViewerModes, RenderingStates } from "./ui_utils.js";
 import { shadow } from "pdfjs-lib";

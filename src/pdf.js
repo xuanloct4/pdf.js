@@ -14,13 +14,13 @@
  */
 
 // eslint-disable-next-line max-len
-/** @typedef {import("./display/api").OnProgressParameters} OnProgressParameters */
+/** @typedef {import("./display/api.js").OnProgressParameters} OnProgressParameters */
 // eslint-disable-next-line max-len
-/** @typedef {import("./display/api").PDFDocumentLoadingTask} PDFDocumentLoadingTask */
-/** @typedef {import("./display/api").PDFDocumentProxy} PDFDocumentProxy */
-/** @typedef {import("./display/api").PDFPageProxy} PDFPageProxy */
-/** @typedef {import("./display/api").RenderTask} RenderTask */
-/** @typedef {import("./display/display_utils").PageViewport} PageViewport */
+/** @typedef {import("./display/api.js").PDFDocumentLoadingTask} PDFDocumentLoadingTask */
+/** @typedef {import("./display/api.js").PDFDocumentProxy} PDFDocumentProxy */
+/** @typedef {import("./display/api.js").PDFPageProxy} PDFPageProxy */
+/** @typedef {import("./display/api.js").RenderTask} RenderTask */
+/** @typedef {import("./display/display_utils.js").PageViewport} PageViewport */
 
 import {
   AbortException,
@@ -69,6 +69,7 @@ import { AnnotationEditorUIManager } from "./display/editor/tools.js";
 import { AnnotationLayer } from "./display/annotation_layer.js";
 import { ColorPicker } from "./display/editor/color_picker.js";
 import { DrawLayer } from "./display/draw_layer.js";
+import { LayoutAnalyzeLayer } from "./display/layout_analyzer_layer.js";
 import { GlobalWorkerOptions } from "./display/worker_options.js";
 import { Outliner } from "./display/editor/outliner.js";
 import { TextLayer } from "./display/text_layer.js";
@@ -101,6 +102,7 @@ export {
   createValidAbsoluteUrl,
   DOMSVGFactory,
   DrawLayer,
+  LayoutAnalyzeLayer,
   FeatureTest,
   fetchData,
   getDocument,

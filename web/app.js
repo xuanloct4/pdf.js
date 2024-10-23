@@ -771,6 +771,13 @@ const PDFViewerApplication = {
     }
   },
 
+  showLayout() {
+    this.pdfViewer.showLayout();
+  },
+  hideLayout() {
+    this.pdfViewer.hideLayout();
+  },
+
   get externalServices() {
     return shadow(this, "externalServices", new ExternalServices());
   },
@@ -1965,6 +1972,20 @@ const PDFViewerApplication = {
       "updatefindcontrolstate",
       onUpdateFindControlState.bind(this),
       { signal }
+    );
+
+    eventBus._on("showLayout",({
+        mode
+      }) => {
+        console.log("Click mode: " + mode);
+        if (mode === AnnotationEditorType.HIGHLIGHT) {
+            this.pdfViewer.showLayout();
+        } else {
+            this.pdfViewer.hideLayout();
+        }
+      }, {
+        signal
+      }
     );
 
     if (typeof PDFJSDev === "undefined" || PDFJSDev.test("GENERIC")) {

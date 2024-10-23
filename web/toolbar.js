@@ -22,6 +22,7 @@ import {
   MAX_SCALE,
   MIN_SCALE,
   toggleExpandedBtn,
+  toggleCheckedBtn
 } from "./ui_utils.js";
 
 /**
@@ -65,6 +66,18 @@ class Toolbar {
       { element: options.zoomOut, eventName: "zoomout" },
       { element: options.print, eventName: "print" },
       { element: options.download, eventName: "download" },
+      {
+        element: options.showLayoutButton,
+        eventName: "showLayout",
+        eventDetails: {
+          get mode() {
+            const {
+              classList
+            } = options.showLayoutButton;
+            return classList.contains("toggled") ? AnnotationEditorType.NONE : AnnotationEditorType.HIGHLIGHT;
+          }
+        }
+      },
       {
         element: options.editorFreeTextButton,
         eventName: "switchannotationeditormode",
@@ -184,6 +197,7 @@ class Toolbar {
       editorHighlightButton,
       pageNumber,
       scaleSelect,
+      showLayoutButton
     } = this.#opts;
     const self = this;
 
@@ -245,6 +259,20 @@ class Toolbar {
       "annotationeditormodechanged",
       this.#editorModeChanged.bind(this)
     );
+
+    eventBus._on("showLayout", ({
+        mode
+      }) => {
+        console.log("Show layout event");
+        // switch (mode) {
+        //   case AnnotationEditorType.HIGHLIGHT:
+        //     showLayoutButton.click();
+        //     break;
+        // }
+
+        toggleCheckedBtn(showLayoutButton, mode === AnnotationEditorType.HIGHLIGHT);
+      });
+    
     eventBus._on("showannotationeditorui", ({ mode }) => {
       switch (mode) {
         case AnnotationEditorType.HIGHLIGHT:

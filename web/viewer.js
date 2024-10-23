@@ -69,6 +69,7 @@ function getViewerConfiguration() {
         "editorStampParamsToolbar"
       ),
       download: document.getElementById("downloadButton"),
+      showLayoutButton: document.getElementById("showLayout")
     },
     secondaryToolbar: {
       toolbar: document.getElementById("secondaryToolbar"),

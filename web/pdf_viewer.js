@@ -13,20 +13,20 @@
  * limitations under the License.
  */
 
-/** @typedef {import("../src/display/api").PDFDocumentProxy} PDFDocumentProxy */
-/** @typedef {import("../src/display/api").PDFPageProxy} PDFPageProxy */
+/** @typedef {import("../src/display/api.js").PDFDocumentProxy} PDFDocumentProxy */
+/** @typedef {import("../src/display/api.js").PDFPageProxy} PDFPageProxy */
 // eslint-disable-next-line max-len
-/** @typedef {import("../src/display/display_utils").PageViewport} PageViewport */
+/** @typedef {import("../src/display/display_utils.js").PageViewport} PageViewport */
 // eslint-disable-next-line max-len
-/** @typedef {import("../src/display/optional_content_config").OptionalContentConfig} OptionalContentConfig */
-/** @typedef {import("./event_utils").EventBus} EventBus */
-/** @typedef {import("./interfaces").IDownloadManager} IDownloadManager */
-/** @typedef {import("./interfaces").IL10n} IL10n */
-/** @typedef {import("./interfaces").IPDFLinkService} IPDFLinkService */
+/** @typedef {import("../src/display/optional_content_config.js").OptionalContentConfig} OptionalContentConfig */
+/** @typedef {import("./event_utils.js").EventBus} EventBus */
+/** @typedef {import("./interfaces.js").IDownloadManager} IDownloadManager */
+/** @typedef {import("./interfaces.js").IL10n} IL10n */
+/** @typedef {import("./interfaces.js").IPDFLinkService} IPDFLinkService */
 // eslint-disable-next-line max-len
-/** @typedef {import("./pdf_find_controller").PDFFindController} PDFFindController */
+/** @typedef {import("./pdf_find_controller.js").PDFFindController} PDFFindController */
 // eslint-disable-next-line max-len
-/** @typedef {import("./pdf_scripting_manager").PDFScriptingManager} PDFScriptingManager */
+/** @typedef {import("./pdf_scripting_manager.js").PDFScriptingManager} PDFScriptingManager */
 
 import {
   AnnotationEditorType,
@@ -246,6 +246,9 @@ class PDFViewer {
   #scaleTimeoutId = null;
 
   #textLayerMode = TextLayerMode.ENABLE;
+
+  #documentLayout = null;
+  #isShowLayout = true;
 
   /**
    * @param {PDFViewerOptions} options
@@ -784,6 +787,24 @@ class PDFViewer {
     }
   }
 
+
+  showLayout() {
+    this.#isShowLayout = true;
+    for(const ind in this._pages) {
+        const page = this._pages[ind];
+        page.showLayout();
+    }
+  }
+
+  hideLayout() {
+    this.#isShowLayout = false;
+    for(const ind in this._pages) {
+        const page = this._pages[ind];
+        page.hideLayout();
+    }
+  }
+
+
   /**
    * @param {PDFDocumentProxy} pdfDocument
    */
@@ -805,6 +826,67 @@ class PDFViewer {
     if (!pdfDocument) {
       return;
     }
+
+
+
+
+
+    const regex = /(?:[^\n\/\\]+|\\[\\\/]?)+/g;
+    // [
+    //     String.raw `aaaa/bbb\/ccc`,
+    //     String.raw `this/is\/a/\/str\\/ing`,
+    //     String.raw `aaaa/bbb\\/ccc/ddd\/eee/fff/ggg`,
+    //     String.raw `this/is\/a/dumb/str\\/ing`,
+    //     String.raw `aaaa/\\bbb`,
+    //     String.raw `http://localhost:8000/web/compressed.tracemonkey-pldi-09.json`
+    // ].forEach(s =>
+    //     console.log(Array.from(s.matchAll(regex), m => m[0].replace("\\/", "/")))
+    // );
+
+    // const docURLComponents = Array.from(documentURL.matchAll(regex), m => m[0].replace("\\/", "/"))
+    // const lastComponent = docURLComponents[docURLComponents.length - 1];
+    // var layoutFileNameSplit = lastComponent.split(".");
+    // layoutFileNameSplit[layoutFileNameSplit.length-1] = "layout.json";
+    // const layoutFileName = layoutFileNameSplit.join(".");
+
+    // var layoutFileURLComps = docURLComponents;
+    // layoutFileURLComps[layoutFileURLComps.length - 1] = layoutFileName;
+    // const layoutFileURL = layoutFileURLComps.join("/");
+
+    // console.log("documentURL: " + documentURL);
+    // var docURLWithoutLastComp = documentURL.substring(0,documentURL.lastIndexOf("/"))
+    // var parts = documentURL.split('/');
+    // var docFileName = parts.pop() || parts.pop();
+
+    // var layoutFileNameSplit = docFileName.split(".");
+    // layoutFileNameSplit[layoutFileNameSplit.length-1] = "layout.json";
+    // const layoutFileName = layoutFileNameSplit.join(".");
+
+    // const layoutFileURL = docURLWithoutLastComp + "/" + layoutFileName;
+
+    // console.log("layoutFileURL: " + layoutFileURL);
+    // 'http://localhost:8000/web/compressed.tracemonkey-pldi-09.layout.json'
+    const documentLayoutPromise = fetch('http://localhost:8888/web/samples/The_Rational_Higher_Structure_of_M-theory-2.layout.json')
+    .then(response => response.text()) 
+    .then((response) => {
+        console.log("Layout: " + response);
+        try {
+            return JSON.parse(response);
+        } catch (error) {
+            return [];
+        }
+    })
+    // .then((response) => {
+    //     console.log("response: " + JSON.stringify(response));    
+    //     this.#pageLayout = response;
+    // })
+    // .catch((error) => {
+    //     console.error(error);
+    // });
+
+
+
+
     const pagesCount = pdfDocument.numPages;
     const firstPagePromise = pdfDocument.getPage(1);
     // Rendering (potentially) depends on this, hence fetching it immediately.
@@ -862,11 +944,16 @@ class PDFViewer {
 
     // Fetch a single page so we can get a viewport that will be the default
     // viewport for all pages
-    Promise.all([firstPagePromise, permissionsPromise])
-      .then(([firstPdfPage, permissions]) => {
+    Promise.all([firstPagePromise, permissionsPromise, documentLayoutPromise])
+      .then(([firstPdfPage, permissions, documentLayout]) => {
         if (pdfDocument !== this.pdfDocument) {
           return; // The document was closed while the first page resolved.
         }
+
+
+      console.log("documentLayout: " + JSON.stringify(documentLayout));
+      this.#documentLayout = documentLayout;
+
         this._firstPageCapability.resolve(firstPdfPage);
         this._optionalContentConfigPromise = optionalContentConfigPromise;
 
@@ -957,6 +1044,21 @@ class PDFViewer {
           );
         }
 
+
+
+      const typeColors = [ "red", "blue", "brown", "yellow", "purple", "orange", "cyan", "green", 'gray', '#10ff21', "black" ]
+      const mapTypes = documentLayout.map((item) => { return item.type })
+      const typesArray = Array.from(new Set(mapTypes));
+      var typeWithColors = {}
+      var arrayLength = typesArray.length;
+      for (var i = 0; i < arrayLength; i++) {
+        typeWithColors[typesArray[i]] = typeColors[i];
+      }
+      console.log("typeWithColors: " + JSON.stringify(typeWithColors));
+
+
+
+
         for (let pageNum = 1; pageNum <= pagesCount; ++pageNum) {
           const pageView = new PDFPageView({
             container: viewerElement,
@@ -974,6 +1076,8 @@ class PDFViewer {
             l10n: this.l10n,
             layerProperties: this._layerProperties,
             enableHWA: this.#enableHWA,
+            pageLayout: documentLayout.filter((item) => { return item.page_number === pageNum }),
+            typeWithColors: typeWithColors
           });
           this._pages.push(pageView);
         }
@@ -1656,6 +1760,15 @@ class PDFViewer {
         this._scrollMode === ScrollMode.VERTICAL);
     const currentId = this._currentPageNumber;
     let stillFullyVisible = false;
+
+
+    for (const page of this._pages) {
+        if (this.#isShowLayout) {
+            page.showLayout();
+        } else {
+            page.hideLayout();
+        }
+    }
 
     for (const page of visiblePages) {
       if (page.percent < 100) {
