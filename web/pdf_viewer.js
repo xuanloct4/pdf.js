@@ -866,8 +866,28 @@ class PDFViewer {
 
     // console.log("layoutFileURL: " + layoutFileURL);
     // 'http://localhost:8000/web/compressed.tracemonkey-pldi-09.layout.json'
-    const documentLayoutPromise = fetch('http://localhost:8888/web/samples/The_Rational_Higher_Structure_of_M-theory-2.layout.json')
-    .then(response => response.text()) 
+    // const documentLayoutPromise = fetch('http://localhost:8888/web/samples/compressed.tracemonkey-pldi-09.layout.json')
+    const documentLayoutPromise = fetch('/web/samples/empty_pdf_layout.json')
+    // const documentLayoutPromise = fetch('http://localhost:7000/layout', {
+    //     method: 'POST',
+    //     headers: {
+    //       'Accept': 'application/json',
+    //       'Content-Type': 'application/json',
+    //       'Origin': 'http://127.0.0.1:7000',
+    //       'Access-Control-Allow-Origin': '*',
+    //       'Access-Control-Request-Method': 'POST',
+    //       'Access-Control-Request-Headers': 'Content-Type, Authorization'
+    //     },
+    //     body: JSON.stringify({name: "compressed.tracemonkey-pldi-09.pdf", size: 0})
+    //   })
+    .then((response) => {
+        
+        try {
+            return response.text();
+        } catch (error) {
+            return "[]";
+        }
+  }) 
     .then((response) => {
         console.log("Layout: " + response);
         try {
@@ -1045,21 +1065,27 @@ class PDFViewer {
         }
 
 
-
+    var typeWithColors = {};
       const typeColors = [ "red", "blue", "brown", "yellow", "purple", "orange", "cyan", "green", 'gray', '#10ff21', "black" ]
-      const mapTypes = documentLayout.map((item) => { return item.type })
-      const typesArray = Array.from(new Set(mapTypes));
-      var typeWithColors = {}
-      var arrayLength = typesArray.length;
-      for (var i = 0; i < arrayLength; i++) {
-        typeWithColors[typesArray[i]] = typeColors[i];
+      if (documentLayout != null && documentLayout != undefined) {
+        const mapTypes = documentLayout.map((item) => { 
+            return item.type
+         })
+          const typesArray = Array.from(new Set(mapTypes));
+          
+          var arrayLength = typesArray.length;
+          for (var i = 0; i < arrayLength; i++) {
+            typeWithColors[typesArray[i]] = typeColors[i];
+          }
+          console.log("typeWithColors: " + JSON.stringify(typeWithColors));
       }
-      console.log("typeWithColors: " + JSON.stringify(typeWithColors));
-
-
 
 
         for (let pageNum = 1; pageNum <= pagesCount; ++pageNum) {
+            var pageLayout = [];
+            if (documentLayout != null && documentLayout != undefined) {
+                pageLayout = documentLayout.filter((item) => { return item.page_number === pageNum });
+            }
           const pageView = new PDFPageView({
             container: viewerElement,
             eventBus,
@@ -1076,7 +1102,7 @@ class PDFViewer {
             l10n: this.l10n,
             layerProperties: this._layerProperties,
             enableHWA: this.#enableHWA,
-            pageLayout: documentLayout.filter((item) => { return item.page_number === pageNum }),
+            pageLayout: pageLayout,
             typeWithColors: typeWithColors
           });
           this._pages.push(pageView);

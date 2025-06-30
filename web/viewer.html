@@ -691,5 +691,41 @@ See https://github.com/adobe-type-tools/cmap-resources
 
     </div> <!-- outerContainer -->
     <div id="printContainer"></div>
+
+    <script>
+        function nativePostMessage(name, data) {
+            window.webkit?.messageHandlers[name]?.postMessage(data);
+        }
+
+        let nativeBase64received = "";
+
+        window.handleBase64Chunk = function (chunk) {
+            nativeBase64received += chunk;
+        };
+
+        window.receiveNativeFile = function(fileObj) {
+        const { name, type } = fileObj;
+        const byteCharacters = atob(nativeBase64received);
+        const byteNumbers = Array.from(byteCharacters).map(c => c.charCodeAt(0));
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type });
+
+        const file = new File([blob], name, { type });
+
+        // Example: trigger file input change handler or custom logic
+        console.log("Received file from native:", file);
+
+        // Simulate file input if needed:
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        const fileInput = document.querySelector('input[type=file]');
+        if (fileInput) {
+            fileInput.files = dataTransfer.files;
+            fileInput.dispatchEvent(new Event('change'));
+        }
+
+        // open({data: byteArray});
+    };
+    </script>
   </body>
 </html>

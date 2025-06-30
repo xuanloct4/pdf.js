@@ -677,9 +677,21 @@ const PDFViewerApplication = {
   async run(config) {
     await this.initialize(config);
 
+    let params = new URLSearchParams(document.location.search);
+    console.log(`PDFViewerApplication run: document.location.search ${params.get("localfile")}`);
+    if(params.get("localfile")) {
+        nativePostMessage('request_native_pdf_file',
+            {
+                localfile: params.get("localfile")
+            }
+        );
+    }
+
     const { appConfig, eventBus } = this;
     let file;
-    if (typeof PDFJSDev === "undefined" || PDFJSDev.test("GENERIC")) {
+    if (params.get("url")) {
+        file = params.get("url");
+    } else if (typeof PDFJSDev === "undefined" || PDFJSDev.test("GENERIC")) {
       const queryString = document.location.search.substring(1);
       const params = parseQueryString(queryString);
       file = params.get("file") ?? AppOptions.get("defaultUrl");
@@ -1049,10 +1061,31 @@ const PDFViewerApplication = {
 
     // Set the necessary API parameters, using all the available options.
     const apiParams = AppOptions.getAll(OptionKind.API);
+
+
+    // let args1 = {"url": "https://arxiv.org/pdf/1106.5016"}
+    // let ff = await fetch('https://arxiv.org/pdf/1912.10969')
+    // let data = await ff.arrayBuffer();
+    // var enc = new TextDecoder("utf-8");
+    // console.log(`xxx4: ${enc.decode(data)}`);
+    // let args1 = { data };
+    // let par = {
+    //   ...apiParams,
+    //   ...args,
+    // }
+    // console.log(`xxx5: ${JSON.stringify(par)}`);
+    // console.log(`xxx6: ${JSON.stringify(args)}`);
+    // console.log(`xxx7: ${JSON.stringify(args1)}`);
+    // const loadingTask = getDocument({
+    //     ...apiParams,
+    //     ...args1
+    // });
+
     const loadingTask = getDocument({
       ...apiParams,
       ...args,
     });
+
     this.pdfLoadingTask = loadingTask;
 
     loadingTask.onPassword = (updateCallback, reason) => {
@@ -1070,6 +1103,7 @@ const PDFViewerApplication = {
 
     loadingTask.onProgress = ({ loaded, total }) => {
       this.progress(loaded / total);
+
     };
 
     return loadingTask.promise.then(
@@ -1077,6 +1111,7 @@ const PDFViewerApplication = {
         this.load(pdfDocument);
       },
       reason => {
+
         if (loadingTask !== this.pdfLoadingTask) {
           return undefined; // Ignore errors for previously opened PDF files.
         }
@@ -2267,7 +2302,6 @@ if (typeof PDFJSDev === "undefined" || PDFJSDev.test("GENERIC")) {
       return; // Opening a new PDF file isn't supported in Presentation Mode.
     }
     const file = evt.fileInput.files[0];
-
     this.open({
       url: URL.createObjectURL(file),
       originalUrl: file.name,
@@ -3122,5 +3156,6 @@ function beforeUnload(evt) {
   evt.returnValue = "";
   return false;
 }
+
 
 export { PDFViewerApplication };
